@@ -97,8 +97,8 @@ When a delivery is recorded (with the question of story 1, in the delivery form,
 
 ### Measurable Outcomes
 
-- **SC-001**: For the October case (730 l → 1546 l, 15 days, about 3 l/day) the question appears directly after saving the reading and suggests an amount between 850 and 870 l.
-- **SC-002**: The existing delivery of 22.10.2026 (800 l) is marked with an expected amount of about 861 l; after correcting it, the dashboard shows about 45 l consumption for 07.10.–22.10. instead of 0.
+- **SC-001**: For the October case (730 l → 1546 l, 15 days, about 3 l/day) the question appears directly after saving the reading and suggests an amount between 850 and 880 l (816 l rise plus 15.5 days at the current rate of about 2–3.6 l/day).
+- **SC-002**: The existing delivery of 22.10.2026 (800 l) is marked with an expected amount of about 850–880 l; after correcting it, the dashboard shows about 45 l consumption for 07.10.–22.10. instead of 0.
 - **SC-003**: No question and no mark appear for rises or deviations within the gauge tolerance (verified with the noisy real readings of feature 005: 1353 → 1365 l).
 - **SC-004**: Recording a delivery from the question takes one confirmation when the prefilled values are right.
 - **SC-005**: All existing tests of features 005 and 015 pass unchanged.

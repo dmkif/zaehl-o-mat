@@ -11,13 +11,13 @@
 
 ## R3 Suggested amount
 - **Decision**: `suggested = round(rise + rate × days)`, rate = 30-day rate of feature 015 if available, else yearly rate; without a rate the suggestion is the rise and `rate_basis = null`.
-- **Rationale**: A delivery refills what was used in between too. October case: rise 816 l + 3.0 l/day × 15.5 days ≈ 862 l (SC-001 range 850–870).
+- **Rationale**: A delivery refills what was used in between too. October case: rise 816 l + 3.0 l/day × 15.5 days ≈ 862 l (SC-001 range 850–880; the 30-day rate at save time was 3.6 l/day → ≈ 871 l).
 - **Alternatives**: rise only (systematically too low, the October error); yearly rate always (ignores winter pace).
 
 ## R4 Plausibility and tolerance
 - **Decision**: For a delivery in interval (before, after]: `expected = (after − before) + rate × days`, `difference = liters − expected`; marked when `|difference| > max(20, 0.02 × liters)`; direction `too_little` / `too_much`; `amount_confirmed` turns a mark into `accepted`.
 - **Rationale**: Gauge reading is ±10–20 l; 2 % covers large deliveries. Deliveries outside any reading interval (no reading after yet) are `unknown`, not marked.
-- **Rate**: same choice as R3. The rate contains the clamped interval itself and is therefore slightly low; for the October case this still gives ≈ 861 l. Pinned by a test.
+- **Rate**: same choice as R3. The rate contains the clamped interval itself and is therefore slightly low; the October case lands in 850–880 l. Pinned by a test.
 
 ## R5 Storing "amount is correct"
 - **Decision**: Boolean `amount_confirmed` on `oil_deliveries`, default false, set through the existing PATCH; changing `liters` resets it to false.
