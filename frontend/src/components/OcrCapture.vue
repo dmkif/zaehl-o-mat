@@ -174,7 +174,7 @@ import { useAuthStore } from '@/stores/auth'
 import { apiFetch } from '@/utils/api'
 
 const props = defineProps<{ meterId: string; propertyId: string; serialNumber?: string }>()
-const emit = defineEmits<{ (e: 'reading-added'): void }>()
+const emit = defineEmits<{ (e: 'reading-added', reading?: any): void }>()
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -392,6 +392,7 @@ async function saveReading() {
       },
     )
     if (res.ok) {
+      const saved = await res.json().catch(() => null)
       confirmedValue.value = ''
       note.value = ''
       if (previewUrl.value) { URL.revokeObjectURL(previewUrl.value); previewUrl.value = null }
@@ -401,7 +402,7 @@ async function saveReading() {
       serialImagePath.value = null
       imageHash.value = null
       stage.value = 'idle'
-      emit('reading-added')
+      emit('reading-added', saved)
     } else if (res.status === 409) {
       const err = await res.json().catch(() => null)
       const detail = err?.detail

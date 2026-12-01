@@ -278,6 +278,15 @@
         <div v-if="commitErrors.length" class="text-xs text-red-500 text-left w-full max-w-sm">
           <p v-for="(e, i) in commitErrors" :key="i">{{ e }}</p>
         </div>
+        <div v-if="deliveryQuestions.length" class="w-full max-w-sm text-left rounded-lg border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20 p-3" data-testid="bulk-delivery-questions">
+          <p class="text-sm font-semibold mb-2">⛽ {{ $t('delivery_q.bulk_title') }}</p>
+          <div v-for="q in deliveryQuestions" :key="`${q.from_reading_id}-${q.to_reading_id}`" class="flex items-center justify-between gap-2 text-sm py-1">
+            <span>{{ $t('delivery_q.text', { rise: q.rise, from: new Date(q.from_at).toLocaleDateString('de-DE'), to: new Date(q.to_at).toLocaleDateString('de-DE') }) }}</span>
+            <button class="px-2 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs" @click="openQuestion = q">{{ $t('delivery_q.open') }}</button>
+          </div>
+        </div>
+        <DeliveryQuestion v-if="openQuestion" :question="openQuestion" @close="openQuestion = null"
+          @done="deliveryQuestions = deliveryQuestions.filter((x) => x !== openQuestion); openQuestion = null" />
         <button
           @click="$emit('done')"
           class="mt-2 px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-semibold transition"
@@ -355,6 +364,8 @@ import 'vue-advanced-cropper/dist/style.css'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch } from '@/utils/api'
 import { buildBatches } from '@/utils/buildBatches'
+import DeliveryQuestion from '@/components/DeliveryQuestion.vue'
+import type { DeliveryQuestion as DeliveryQuestionData } from '@/utils/deliveryQuestion'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -608,6 +619,9 @@ const commitDone = ref(0)
 const commitSaved = ref(0)
 const commitFailed = ref(0)
 const commitErrors = ref<string[]>([])
+// Feature 018: probable deliveries reported by the saved oil readings
+const deliveryQuestions = ref<DeliveryQuestionData[]>([])
+const openQuestion = ref<DeliveryQuestionData | null>(null)
 
 // ── Computed ──────────────────────────────────────────────────────────────────
 
@@ -752,6 +766,7 @@ async function commitAll() {
   committing.value = true
   commitDone.value = 0
   commitSaved.value = 0
+  deliveryQuestions.value = []
   commitFailed.value = 0
   commitErrors.value = []
 
@@ -798,6 +813,8 @@ async function commitAll() {
         const err = await res.json().catch(() => ({}))
         throw new Error(err.detail || `HTTP ${res.status}`)
       }
+      const saved = await res.json().catch(() => null)
+      if (saved?.delivery_question) deliveryQuestions.value.push(saved.delivery_question)
       commitSaved.value++
     } catch (err) {
       commitFailed.value++

@@ -25,7 +25,7 @@
       <!-- Add reading + OCR -->
       <div v-if="canWrite" class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 mb-6">
         <h2 class="font-semibold mb-3">{{ $t('meter.add_reading') }}</h2>
-        <OcrCapture :meter-id="meterId" :property-id="propertyId" :serial-number="meter.serial_number ?? undefined" @reading-added="fetchReadings" />
+        <OcrCapture :meter-id="meterId" :property-id="propertyId" :serial-number="meter.serial_number ?? undefined" @reading-added="onReadingSaved" />
       </div>
 
       <!-- Readings table -->
@@ -99,6 +99,9 @@
       </div>
     </template>
   </div>
+
+  <!-- Delivery question after saving an oil reading (feature 018) -->
+  <DeliveryQuestion v-if="deliveryQuestion" :question="deliveryQuestion" @close="deliveryQuestion = null" @done="onDeliveryDone" />
 
   <!-- Re-scan dialog -->
   <div v-if="rescanTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="closeRescan">
@@ -191,6 +194,8 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch } from '@/utils/api'
 import OcrCapture from '@/components/OcrCapture.vue'
+import DeliveryQuestion from '@/components/DeliveryQuestion.vue'
+import type { DeliveryQuestion as DeliveryQuestionData } from '@/utils/deliveryQuestion'
 import MonthlyConsumption from '@/components/MonthlyConsumption.vue'
 import { usePropertyPerms } from '@/utils/usePropertyPerms'
 
@@ -281,7 +286,24 @@ async function saveEdit() {
     },
   )
   editSaving.value = false
-  if (res.ok) { editTarget.value = null; await fetchReadings() }
+  if (res.ok) {
+    const saved = await res.json().catch(() => null)
+    editTarget.value = null
+    await onReadingSaved(saved)
+  }
+}
+
+// Feature 018: a saved oil reading may close a probable delivery interval -> ask at once
+const deliveryQuestion = ref<DeliveryQuestionData | null>(null)
+
+async function onReadingSaved(saved?: any) {
+  await fetchReadings()
+  if (saved?.delivery_question) deliveryQuestion.value = saved.delivery_question
+}
+
+async function onDeliveryDone() {
+  deliveryQuestion.value = null
+  await fetchReadings()
 }
 
 function confirmDeleteReading(reading: any) {

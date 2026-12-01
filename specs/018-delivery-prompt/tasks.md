@@ -28,11 +28,11 @@ description: "Task list for feature 018 - delivery question and plausibility"
 
 - [X] T006 [P] [US1] API tests in `backend/tests/test_delivery_prompt_api.py`: creating the October readings returns `delivery_question` with suggested 850–880 and the interval; noise rise (1353 → 1365) returns null; a recorded delivery in the interval returns null; a dismissed jump returns null; an edit (PATCH) that creates a jump returns the question; an older reading entered late returns the question for its interval; water/electricity readings never carry the field's object; `can_record` false for a member who may not write deliveries
 - [X] T007 [US1] Add `DeliveryQuestion` schema and optional `delivery_question` to the reading response in `backend/app/schemas/readings.py`; compute it after create/update in `backend/app/routers/readings.py` (oil meters only, via `load_oil_results` of the property, probable interval containing the reading, `delivery_checks.suggest_delivery`, `has_property_access(..., "write")` for `can_record`); make T006 pass
-- [ ] T008 [P] [US1] Vitest tests in `frontend/src/utils/__tests__/deliveryQuestion.test.ts` for `explainSuggestion` (German text "Anstieg 816 l + ca. 55 l Verbrauch in 15 Tagen", rise-only text without rate) and `dateInRange`
-- [ ] T009 [US1] Implement `frontend/src/utils/deliveryQuestion.ts`; add i18n keys in `frontend/src/locales/de.ts` and `frontend/src/locales/en.ts`
-- [ ] T010 [US1] Create `frontend/src/components/DeliveryQuestion.vue` (record with editable amount/date/price/supplier, reading error → existing dismiss endpoint, later/close; note without record button when `can_record` is false) with a component test `frontend/src/components/__tests__/DeliveryQuestion.test.ts`
-- [ ] T011 [US1] Emit the saved reading from `frontend/src/components/OcrCapture.vue` (`reading-added` with the response) and open `DeliveryQuestion` in `frontend/src/views/MeterDetail.vue` after save and after edit
-- [ ] T012 [US1] Collect `delivery_question`s of saved readings in `frontend/src/components/BulkImport.vue` and show them in the import summary with the same three actions
+- [X] T008 [P] [US1] Vitest tests in `frontend/src/utils/__tests__/deliveryQuestion.test.ts` for `explainSuggestion` (German text "Anstieg 816 l + ca. 55 l Verbrauch in 15 Tagen", rise-only text without rate) and `dateInRange`
+- [X] T009 [US1] Implement `frontend/src/utils/deliveryQuestion.ts`; add i18n keys in `frontend/src/locales/de.ts` and `frontend/src/locales/en.ts`
+- [X] T010 [US1] Create `frontend/src/components/DeliveryQuestion.vue` (record with editable amount/date/price/supplier, reading error → existing dismiss endpoint, later/close; note without record button when `can_record` is false) with a component test `frontend/src/components/__tests__/DeliveryQuestion.test.ts`
+- [X] T011 [US1] Emit the saved reading from `frontend/src/components/OcrCapture.vue` (`reading-added` with the response) and open `DeliveryQuestion` in `frontend/src/views/MeterDetail.vue` after save and after edit
+- [X] T012 [US1] Collect `delivery_question`s of saved readings in `frontend/src/components/BulkImport.vue` and show them in the import summary with the same three actions
 
 ## Phase 4: User Story 2 - Plausibility of recorded deliveries (P1)
 
