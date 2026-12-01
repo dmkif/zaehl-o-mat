@@ -98,3 +98,80 @@ class TestDeliveryQuestion:
         assign(db, ro, prop, PropertyUserRole.user)
         r = client.post(readings_url(prop, m), json={"value": 1546, "read_at": NOW().isoformat()}, headers=auth_headers(ro))
         assert r.status_code == 403
+
+
+# ── Plausibility of recorded deliveries (US2) ─────────────────────────────────
+
+def deliveries_url(prop, suffix=""):
+    return f"/api/properties/{prop.id}/oil-deliveries{suffix}"
+
+
+@pytest.fixture
+def october(db, tank):
+    """The October case: refill 730 -> 1546 l, recorded with 800 l."""
+    prop, m, h = tank
+    make_reading(db, m.id, 1546.0, NOW())
+    d = OilDelivery(property_id=prop.id, liters=800, delivered_at=NOW() - timedelta(days=1))
+    db.add(d)
+    db.commit()
+    db.refresh(d)
+    return prop, m, h, d
+
+
+class TestPlausibility:
+    def test_october_delivery_is_marked_too_little(self, client, october):
+        prop, _, h, d = october
+        item = next(x for x in client.get(deliveries_url(prop, "/"), headers=h).json() if x["id"] == d.id)
+        p = item["plausibility"]
+        assert p["state"] == "marked" and p["direction"] == "too_little"
+        assert 850 <= p["expected_liters"] <= 880
+        assert item["amount_confirmed"] is False
+
+    def test_correcting_the_amount_makes_it_fit(self, client, october):
+        prop, _, h, d = october
+        expected = next(x for x in client.get(deliveries_url(prop, "/"), headers=h).json() if x["id"] == d.id)["plausibility"]["expected_liters"]
+        assert client.patch(deliveries_url(prop, f"/{d.id}"), json={"liters": expected}, headers=h).status_code == 200
+        item = next(x for x in client.get(deliveries_url(prop, "/"), headers=h).json() if x["id"] == d.id)
+        assert item["plausibility"]["state"] == "fits"
+
+    def test_confirming_accepts_the_deviation(self, client, october):
+        prop, _, h, d = october
+        r = client.patch(deliveries_url(prop, f"/{d.id}"), json={"amount_confirmed": True}, headers=h)
+        assert r.status_code == 200 and r.json()["amount_confirmed"] is True
+        item = next(x for x in client.get(deliveries_url(prop, "/"), headers=h).json() if x["id"] == d.id)
+        assert item["plausibility"]["state"] == "accepted"
+
+    def test_changing_liters_resets_the_confirmation(self, client, october):
+        prop, _, h, d = october
+        client.patch(deliveries_url(prop, f"/{d.id}"), json={"amount_confirmed": True}, headers=h)
+        r = client.patch(deliveries_url(prop, f"/{d.id}"), json={"liters": 810}, headers=h)
+        assert r.json()["amount_confirmed"] is False
+
+    def test_delivery_without_reading_after_is_unknown(self, client, db, tank):
+        prop, _, h = tank
+        d = OilDelivery(property_id=prop.id, liters=500, delivered_at=NOW() - timedelta(hours=1))
+        db.add(d)
+        db.commit()
+        item = next(x for x in client.get(deliveries_url(prop, "/"), headers=h).json() if x["id"] == d.id)
+        assert item["plausibility"]["state"] == "unknown"
+
+    def test_dashboard_lists_marked_deliveries_only_of_accessible_properties(self, client, db, october):
+        prop, _, h, d = october
+        warnings = client.get("/api/dashboard/summary", headers=h).json()["oil_delivery_warnings"]
+        assert [w["delivery_id"] for w in warnings] == [d.id]
+        assert warnings[0]["direction"] == "too_little"
+        other = make_user(db, username="stranger", email="stranger@example.com")
+        assert client.get("/api/dashboard/summary", headers=auth_headers(other)).json()["oil_delivery_warnings"] == []
+
+    def test_accepted_delivery_leaves_the_dashboard(self, client, october):
+        prop, _, h, d = october
+        client.patch(deliveries_url(prop, f"/{d.id}"), json={"amount_confirmed": True}, headers=h)
+        assert client.get("/api/dashboard/summary", headers=h).json()["oil_delivery_warnings"] == []
+
+    def test_negatives(self, client, db, october):
+        prop, _, h, d = october
+        assert client.get(deliveries_url(prop, "/")).status_code == 401
+        stranger = make_user(db, username="s2", email="s2@example.com")
+        assert client.patch(deliveries_url(prop, f"/{d.id}"), json={"amount_confirmed": True},
+                            headers=auth_headers(stranger)).status_code in (403, 404)
+        assert client.patch(deliveries_url(prop, f"/{d.id}"), json={"amount_confirmed": "yes please"}, headers=h).status_code == 422

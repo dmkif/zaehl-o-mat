@@ -73,6 +73,20 @@
         <YearlySummary :property-id="monthlyScope || undefined" />
       </div>
 
+      <!-- Recorded deliveries that do not fit the readings (feature 018) -->
+      <div
+        v-for="w in summary?.oil_delivery_warnings ?? []"
+        :key="`dw-${w.delivery_id}`"
+        class="mt-6 p-4 rounded-lg border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-900/20"
+        role="status"
+        :data-testid="`delivery-warning-${w.delivery_id}`"
+      >
+        <p class="text-sm text-gray-700 dark:text-gray-200">
+          ⛽ {{ $t('oil.plaus_dashboard', { date: formatDate(w.delivered_at), liters: formatConsumption(w.liters), expected: w.expected_liters }) }}
+        </p>
+        <RouterLink :to="`/properties/${w.property_id}/oil-deliveries`" class="inline-block mt-2 text-sm text-brand-600 hover:underline">{{ $t('oil.title') }} →</RouterLink>
+      </div>
+
       <!-- Probable oil deliveries (level rose between two readings) -->
       <div
         v-for="p in probableDeliveries"
@@ -162,7 +176,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { formatApiError } from '@/utils/oilDeliveries'
 import { useAuthStore } from '@/stores/auth'

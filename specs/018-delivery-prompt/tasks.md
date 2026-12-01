@@ -36,9 +36,9 @@ description: "Task list for feature 018 - delivery question and plausibility"
 
 ## Phase 4: User Story 2 - Plausibility of recorded deliveries (P1)
 
-- [ ] T013 [P] [US2] API tests in `backend/tests/test_delivery_prompt_api.py`: the October delivery of 800 l is `marked` / `too_little` with expected 850–880; correcting to the suggestion gives `fits`; `amount_confirmed: true` gives `accepted`; changing `liters` resets `amount_confirmed`; dashboard `oil_delivery_warnings` lists only marked deliveries of accessible properties; 401/403 negatives; non-bool flag → 422
-- [ ] T014 [US2] Add `amount_confirmed` and `plausibility` to `OilDeliveryResponse` and `amount_confirmed` to `OilDeliveryUpdate` in `backend/app/schemas/oil_deliveries.py`; compute plausibility in the list endpoint and reset the flag on liters change in `backend/app/routers/oil_deliveries.py`; add `oil_delivery_warnings` to the summary in `backend/app/routers/dashboard.py`; make T013 pass
-- [ ] T015 [US2] Show the mark with "korrigieren" (form prefilled with the suggestion) and "Menge stimmt" (PATCH flag) in `frontend/src/views/OilDeliveries.vue`, and the warnings next to the probable-delivery notices in `frontend/src/views/Dashboard.vue`; i18n keys; extend a vitest test
+- [X] T013 [P] [US2] API tests in `backend/tests/test_delivery_prompt_api.py`: the October delivery of 800 l is `marked` / `too_little` with expected 850–880; correcting to the suggestion gives `fits`; `amount_confirmed: true` gives `accepted`; changing `liters` resets `amount_confirmed`; dashboard `oil_delivery_warnings` lists only marked deliveries of accessible properties; 401/403 negatives; non-bool flag → 422
+- [X] T014 [US2] Add `amount_confirmed` and `plausibility` to `OilDeliveryResponse` and `amount_confirmed` to `OilDeliveryUpdate` in `backend/app/schemas/oil_deliveries.py`; compute plausibility in the list endpoint and reset the flag on liters change in `backend/app/routers/oil_deliveries.py`; add `oil_delivery_warnings` to the summary in `backend/app/routers/dashboard.py`; make T013 pass
+- [X] T015 [US2] Show the mark with "korrigieren" (form prefilled with the suggestion) and "Menge stimmt" (PATCH flag) in `frontend/src/views/OilDeliveries.vue`, and the warnings next to the probable-delivery notices in `frontend/src/views/Dashboard.vue`; i18n keys; extend a vitest test
 
 ## Phase 5: Polish
 

@@ -24,7 +24,7 @@ from app.services.consumption_stats import (
     aggregate_overall, delivery_spend, group_range, group_statistics, last_interval_rate, merge_month_series, monthly_series, recent_rate, tank_group_key,
     trend_pct, unusually_high, yearly_rate, month_bounds, month_totals, unit_price_costs, year_summary,
 )
-from app.services.oil_loader import load_oil_results
+from app.services.oil_loader import load_delivery_plausibility, load_oil_results
 from app.services.stats_loader import load_intervals
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
@@ -130,6 +130,18 @@ def dashboard_summary(
             oil_reichweite_30d[str(key)] = days_30d
 
     oil_probable = open_probable_deliveries(db, prop_ids, now)
+    # Feature 018: recorded delivery amounts that do not fit the readings
+    oil_delivery_warnings = []
+    if prop_ids:
+        checks = load_delivery_plausibility(db, prop_ids, now)
+        marked = {k: v for k, v in checks.items() if v["state"] == "marked"}
+        for d in db.query(OilDelivery).filter(OilDelivery.id.in_(list(marked))).order_by(OilDelivery.delivered_at).all() if marked else []:
+            c = marked[d.id]
+            oil_delivery_warnings.append({
+                "property_id": str(d.property_id), "delivery_id": d.id,
+                "delivered_at": d.delivered_at.isoformat(), "liters": float(d.liters),
+                "expected_liters": c["expected_liters"], "difference": c["difference"], "direction": c["direction"],
+            })
 
     # Per property and overall figures: only properties the caller may access (spec 015, FR-016/021)
     prop_names = (
@@ -161,6 +173,7 @@ def dashboard_summary(
         "oil_reichweite": oil_reichweite,
         "oil_reichweite_30d": oil_reichweite_30d,
         "statistics": statistics,
+        "oil_delivery_warnings": oil_delivery_warnings,
         "oil_probable_deliveries": [ProbableDeliveryResponse(**p).model_dump(mode="json") for p in oil_probable],
         "oil_market_price": {
             "price_per_100l": str(oil_price.price_per_100l) if oil_price else None,
