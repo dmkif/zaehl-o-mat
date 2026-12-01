@@ -11,12 +11,62 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.config import settings
 from app.database import get_db
-from app.models import Meter, Reading, ReadingSource, User
-from app.permissions import accessible_property_ids, get_meter_with_access, is_global_admin
-from app.schemas.readings import ReadingCreate, ReadingResponse, ReadingUpdate
+import logging
+
+from app.models import Meter, MeterType, Reading, ReadingSource, User
+from app.permissions import accessible_property_ids, get_meter_with_access, has_property_access, is_global_admin
+from app.schemas.readings import DeliveryQuestion, ReadingCreate, ReadingResponse, ReadingUpdate
+from app.services.delivery_checks import current_rate, suggest_delivery
+from app.services.oil_loader import load_oil_results
 from app.upload_registry import filename_of, get_upload, may_use_upload, other_references
 
 router = APIRouter(prefix="/properties/{property_id}/meters/{meter_id}/readings", tags=["readings"])
+logger = logging.getLogger(__name__)
+
+
+def _delivery_question(db: Session, meter: Meter, reading_id: int, user: User) -> DeliveryQuestion | None:
+    """Feature 018: the probable delivery (feature 005 rule) that the saved oil reading
+    starts or ends, with a suggested amount. None for other meter types or no jump.
+
+    Never fails the save: the reading is already stored when this runs."""
+    if meter.meter_type != MeterType.oil:
+        return None
+    try:
+        now = datetime.now(timezone.utc)
+        tanks = (
+            db.query(Meter)
+            .filter(Meter.property_id == meter.property_id, Meter.meter_type == MeterType.oil,
+                    Meter.replaced_at.is_(None))
+            .all()
+        )
+        result = load_oil_results(db, tanks, now).get(meter.id)
+        if result is None:
+            return None
+        probable = next(
+            (p for p in result.probable if reading_id in (p.from_reading_id, p.to_reading_id)), None
+        )
+        if probable is None:
+            return None
+        before = db.get(Reading, probable.from_reading_id)
+        after = db.get(Reading, probable.to_reading_id)
+        rate, basis = current_rate(result.intervals, now)
+        s = suggest_delivery(float(before.value), float(after.value), probable.from_at, probable.to_at, rate)
+        return DeliveryQuestion(
+            meter_id=meter.id,
+            property_id=meter.property_id,
+            from_reading_id=probable.from_reading_id,
+            to_reading_id=probable.to_reading_id,
+            from_at=probable.from_at,
+            to_at=probable.to_at,
+            rise=s["rise"],
+            estimated_consumption=s["estimated_consumption"],
+            rate_basis=basis,
+            suggested_liters=s["suggested_liters"],
+            can_record=has_property_access(db, meter.property_id, user, "write"),
+        )
+    except Exception:
+        logger.warning("delivery question for meter %s failed", meter.id, exc_info=True)
+        return None
 
 
 def _duplicate_response(existing: Reading | None) -> HTTPException:
@@ -77,7 +127,7 @@ def create_reading(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    get_meter_with_access(db, property_id, meter_id, current_user, level="write")
+    meter = get_meter_with_access(db, property_id, meter_id, current_user, level="write")
 
     # F-004: only files the caller uploaded (or that belong to this property)
     # may be attached.  Unknown and foreign files get the same answer.
@@ -127,6 +177,7 @@ def create_reading(
         if not image_hash:
             raise
         raise _duplicate_response(_find_duplicate_reading(db, image_hash, current_user)) from None
+    response.delivery_question = _delivery_question(db, meter, response.id, current_user)
     return response
 
 
@@ -171,7 +222,7 @@ def update_reading(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    get_meter_with_access(db, property_id, meter_id, current_user, level="write")
+    meter = get_meter_with_access(db, property_id, meter_id, current_user, level="write")
     reading = db.query(Reading).filter(Reading.id == reading_id, Reading.meter_id == meter_id).first()
     if not reading:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
@@ -187,4 +238,5 @@ def update_reading(
     db.flush()
     response = ReadingResponse.model_validate(reading)  # before commit, see create_reading
     db.commit()
+    response.delivery_question = _delivery_question(db, meter, response.id, current_user)
     return response

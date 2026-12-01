@@ -15,19 +15,19 @@ description: "Task list for feature 018 - delivery question and plausibility"
 
 ## Phase 1: Setup
 
-- [ ] T001 Create empty test modules `backend/tests/test_delivery_checks.py` and `backend/tests/test_delivery_prompt_api.py` with the shared imports of `backend/tests/test_oil_deliveries.py`
+- [X] T001 Create empty test modules `backend/tests/test_delivery_checks.py` and `backend/tests/test_delivery_prompt_api.py` with the shared imports of `backend/tests/test_oil_deliveries.py`
 
 ## Phase 2: Foundational
 
-- [ ] T002 Write a migration test in `backend/tests/test_migration_0010.py` (column exists after upgrade, default false, removed on downgrade) following `backend/tests/test_migration_0009.py`
-- [ ] T003 Add `amount_confirmed` (Boolean, not null, server default false) to `OilDelivery` in `backend/app/models.py` and create `backend/alembic/versions/0010_delivery_amount_confirmed.py`; make T002 pass
-- [ ] T004 [P] Write pure tests in `backend/tests/test_delivery_checks.py` for `current_rate` (30-day rate, else yearly, else None), `suggest_delivery` (rise + rate × days rounded; October numbers 730 → 1546 over 15.49 days at 3.574 l/day give 871; without rate = rise) and `plausibility` (fits within max(20, 2 %), too_little / too_much outside, accepted when confirmed, unknown without a reading after the delivery)
-- [ ] T005 Implement `current_rate`, `suggest_delivery`, `plausibility` in `backend/app/services/delivery_checks.py` (pure, on the intervals/readings of feature 005/015); make T004 pass
+- [X] T002 Write a migration test in `backend/tests/test_migration_0010.py` (column exists after upgrade, default false, removed on downgrade) following `backend/tests/test_migration_0009.py`
+- [X] T003 Add `amount_confirmed` (Boolean, not null, server default false) to `OilDelivery` in `backend/app/models.py` and create `backend/alembic/versions/0010_delivery_amount_confirmed.py`; make T002 pass
+- [X] T004 [P] Write pure tests in `backend/tests/test_delivery_checks.py` for `current_rate` (30-day rate, else yearly, else None), `suggest_delivery` (rise + rate × days rounded; October numbers 730 → 1546 over 15.49 days at 3.574 l/day give 871; without rate = rise) and `plausibility` (fits within max(20, 2 %), too_little / too_much outside, accepted when confirmed, unknown without a reading after the delivery)
+- [X] T005 Implement `current_rate`, `suggest_delivery`, `plausibility` in `backend/app/services/delivery_checks.py` (pure, on the intervals/readings of feature 005/015); make T004 pass
 
 ## Phase 3: User Story 1 - Question after saving (P1) MVP
 
-- [ ] T006 [P] [US1] API tests in `backend/tests/test_delivery_prompt_api.py`: creating the October readings returns `delivery_question` with suggested 850–880 and the interval; noise rise (1353 → 1365) returns null; a recorded delivery in the interval returns null; a dismissed jump returns null; an edit (PATCH) that creates a jump returns the question; an older reading entered late returns the question for its interval; water/electricity readings never carry the field's object; `can_record` false for a member who may not write deliveries
-- [ ] T007 [US1] Add `DeliveryQuestion` schema and optional `delivery_question` to the reading response in `backend/app/schemas/readings.py`; compute it after create/update in `backend/app/routers/readings.py` (oil meters only, via `load_oil_results` of the property, probable interval containing the reading, `delivery_checks.suggest_delivery`, `has_property_access(..., "write")` for `can_record`); make T006 pass
+- [X] T006 [P] [US1] API tests in `backend/tests/test_delivery_prompt_api.py`: creating the October readings returns `delivery_question` with suggested 850–880 and the interval; noise rise (1353 → 1365) returns null; a recorded delivery in the interval returns null; a dismissed jump returns null; an edit (PATCH) that creates a jump returns the question; an older reading entered late returns the question for its interval; water/electricity readings never carry the field's object; `can_record` false for a member who may not write deliveries
+- [X] T007 [US1] Add `DeliveryQuestion` schema and optional `delivery_question` to the reading response in `backend/app/schemas/readings.py`; compute it after create/update in `backend/app/routers/readings.py` (oil meters only, via `load_oil_results` of the property, probable interval containing the reading, `delivery_checks.suggest_delivery`, `has_property_access(..., "write")` for `can_record`); make T006 pass
 - [ ] T008 [P] [US1] Vitest tests in `frontend/src/utils/__tests__/deliveryQuestion.test.ts` for `explainSuggestion` (German text "Anstieg 816 l + ca. 55 l Verbrauch in 15 Tagen", rise-only text without rate) and `dateInRange`
 - [ ] T009 [US1] Implement `frontend/src/utils/deliveryQuestion.ts`; add i18n keys in `frontend/src/locales/de.ts` and `frontend/src/locales/en.ts`
 - [ ] T010 [US1] Create `frontend/src/components/DeliveryQuestion.vue` (record with editable amount/date/price/supplier, reading error → existing dismiss endpoint, later/close; note without record button when `can_record` is false) with a component test `frontend/src/components/__tests__/DeliveryQuestion.test.ts`
