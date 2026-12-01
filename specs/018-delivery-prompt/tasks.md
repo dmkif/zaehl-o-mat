@@ -42,9 +42,9 @@ description: "Task list for feature 018 - delivery question and plausibility"
 
 ## Phase 5: Polish
 
-- [ ] T016 [P] Run backend and frontend suites, `npm run build`, bandit; run the browser E2E (`scripts/e2e.sh`) and adapt selectors only if the page structure changed
-- [ ] T017 [P] Update `README.md` (delivery question, plausibility mark)
-- [ ] T018 Walk through `specs/018-delivery-prompt/quickstart.md`; prepare the PR text (migration 0010, additive API, October delivery will be marked)
+- [X] T016 [P] Run backend and frontend suites, `npm run build`, bandit; run the browser E2E (`scripts/e2e.sh`) and adapt selectors only if the page structure changed
+- [X] T017 [P] Update `README.md` (delivery question, plausibility mark)
+- [X] T018 Walk through `specs/018-delivery-prompt/quickstart.md`; prepare the PR text (migration 0010, additive API, October delivery will be marked)
 
 ## Dependencies
 
