@@ -17,3 +17,23 @@ Strip everything but digits and one separator. With known `decimals`: no separat
 
 ## R6 Measurement
 For up to 10 most recent readings with a stored photo of the meter: read with profile A and B, compare with the confirmed value after formatting; report per photo and totals. Same function used by the improve endpoint and the offline script.
+
+## R7 Measurement on the stored photos (2026-12-02, gateway Qwen3.5-9B, prototype harness)
+
+49 stored photos with confirmed values (six meters):
+
+| Meter | generic correct | profile correct | photos |
+|---|---|---|---|
+| Water meter, LCD (HYDRUS) | 10 | 9 | 14 |
+| Oil level counter (PROTEUS) | 13 | 13 | 13 |
+| Electricity, LCD (Holley) | 11 | 12 | 13 |
+| Garden water, drums with red fraction (Optiline) | 4 | 2 | 7 |
+| Water, drums + 4 pointer dials (MOM) | 0 | 0 | 1 |
+| Water, drums + 4 pointer dials (Metherm) | 0 | 1 | 1 |
+| **Total** | **38** | **37** | 49 |
+
+Findings:
+- On the long-known meters the generic prompt (tuned on exactly these meters since July) is already good; hand-written profiles do not beat it there and were worse for the Optiline and partly the HYDRUS (the prototype harness reformatted misread digit counts instead of flagging them like the service does with `needs_review`).
+- Gains are on meters the generic prompt does not cover: two-way meter (example set), Metherm, one forced-separator case of the Holley.
+- Some stored values are themselves wrong and count against both variants (one electricity value with swapped digits, a non-monotonic garden water series).
+- Consequence: set a profile only where `scripts/profile_eval.py` shows it reads at least as well as the generic prompt; meters without a profile keep the generic prompt (FR-004). The improvement loop (US4) applies the same rule.
