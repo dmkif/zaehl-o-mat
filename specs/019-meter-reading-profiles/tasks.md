@@ -21,13 +21,13 @@ description: "Task list for feature 019 - reading profiles"
 
 ## Phase 3: US1 - Read with the meter's profile (P1)
 
-- [ ] T007 [US1] Tests in `backend/tests/test_profile_scan_paths.py` (LLM stubbed): `/ocr/scan` with a profiled meter sends the profile prompt and returns the profile-formatted value + `register` + `needs_review` + `profile_used`; a meter without profile takes today's path unchanged; `/ocr/hint-rescan` uses the profile
-- [ ] T008 [US1] `read_with_profile(filepath, profile, last_reading, already_cropped)` in `backend/app/services/profile_reading.py` and the profile branch in `_run_ocr_on_file`, `scan_meter`, `hint_rescan_for_meter` of `backend/app/routers/ocr.py`; make T007 pass
+- [X] T007 [US1] Tests in `backend/tests/test_profile_scan_paths.py` (LLM stubbed): `/ocr/scan` with a profiled meter sends the profile prompt and returns the profile-formatted value + `register` + `needs_review` + `profile_used`; a meter without profile takes today's path unchanged; `/ocr/hint-rescan` uses the profile
+- [X] T008 [US1] `read_with_profile(filepath, profile, last_reading, already_cropped)` in `backend/app/services/profile_reading.py` and the profile branch in `_run_ocr_on_file`, `scan_meter`, `hint_rescan_for_meter` of `backend/app/routers/ocr.py`; make T007 pass
 
 ## Phase 4: US2 - Identify the meter in bulk (P1)
 
-- [ ] T009 [US2] Tests: bulk item with serial match + profile -> profile read, `identified_by: "serial"`, no identify call; without match -> identify among accessible profiled meters -> `identified_by: "profile"` + profile read; look-alikes -> not assigned, candidates listed; model answers unknown id -> unassigned; foreign meters never offered
-- [ ] T010 [US2] `identify_meter(filepath, candidates)` in the service and the bulk flow in `backend/app/routers/ocr.py` (serial unchanged, serial processing); make T009 pass
+- [X] T009 [US2] Tests: bulk item with serial match + profile -> profile read, `identified_by: "serial"`, no identify call; without match -> identify among accessible profiled meters -> `identified_by: "profile"` + profile read; look-alikes -> not assigned, candidates listed; model answers unknown id -> unassigned; foreign meters never offered
+- [X] T010 [US2] `identify_meter(filepath, candidates)` in the service and the bulk flow in `backend/app/routers/ocr.py` (serial unchanged, serial processing); make T009 pass
 
 ## Phase 5: US3 - Profiles: CRUD and proposal (P2)
 
