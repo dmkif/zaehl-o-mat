@@ -9,15 +9,15 @@ description: "Task list for feature 019 - reading profiles"
 
 ## Phase 1: Setup
 
-- [ ] T001 Create test modules `backend/tests/test_profile_reading.py`, `backend/tests/test_profiles_api.py`, `backend/tests/test_profile_scan_paths.py`
+- [X] T001 Create test modules `backend/tests/test_profile_reading.py`, `backend/tests/test_profiles_api.py`, `backend/tests/test_profile_scan_paths.py`
 
 ## Phase 2: Foundational
 
-- [ ] T002 Migration test `backend/tests/test_migration_0011.py` (table created, cascade, downgrade drops it)
-- [ ] T003 `MeterReadingProfile` in `backend/app/models.py` + `backend/alembic/versions/0011_meter_reading_profiles.py`; make T002 pass
-- [ ] T004 [P] Pure tests in `backend/tests/test_profile_reading.py`: `format_with_profile` (insert/reposition separator by decimals, integer for 0, `needs_review` on digit-count mismatch, garbage -> None), `build_reading_prompt` (instruction quoted as data, previous value line, JSON line, length limits), `build_identify_prompt` / `parse_identification` (only offered ids accepted, "none"/unknown -> None), `lookalikes` (same recognition text in a property)
-- [ ] T005 Implement those functions in `backend/app/services/profile_reading.py`; make T004 pass
-- [ ] T006 [P] `backend/app/schemas/profiles.py` (ProfileIn with length/range/pattern validation, ProfileOut, Proposal, Measurement)
+- [X] T002 Migration test `backend/tests/test_migration_0011.py` (table created, cascade, downgrade drops it)
+- [X] T003 `MeterReadingProfile` in `backend/app/models.py` + `backend/alembic/versions/0011_meter_reading_profiles.py`; make T002 pass
+- [X] T004 [P] Pure tests in `backend/tests/test_profile_reading.py`: `format_with_profile` (insert/reposition separator by decimals, integer for 0, `needs_review` on digit-count mismatch, garbage -> None), `build_reading_prompt` (instruction quoted as data, previous value line, JSON line, length limits), `build_identify_prompt` / `parse_identification` (only offered ids accepted, "none"/unknown -> None), `lookalikes` (same recognition text in a property)
+- [X] T005 Implement those functions in `backend/app/services/profile_reading.py`; make T004 pass
+- [X] T006 [P] `backend/app/schemas/profiles.py` (ProfileIn with length/range/pattern validation, ProfileOut, Proposal, Measurement)
 
 ## Phase 3: US1 - Read with the meter's profile (P1)
 

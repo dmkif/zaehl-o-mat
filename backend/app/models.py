@@ -203,6 +203,20 @@ class PriceEntry(Base):
     meter: Mapped["Meter"] = relationship(back_populates="price_entries")
 
 
+class MeterReadingProfile(Base):
+    """How to recognise and read one meter (feature 019). Optional, one per meter."""
+    __tablename__ = "meter_reading_profiles"
+
+    meter_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("meters.id", ondelete="CASCADE"), primary_key=True)
+    recognition: Mapped[str] = mapped_column(Text, nullable=False)
+    instruction: Mapped[str] = mapped_column(Text, nullable=False)
+    digits: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    decimals: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    register: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    updated_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
 class OilDelivery(Base):
     __tablename__ = "oil_deliveries"
 
