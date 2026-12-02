@@ -162,7 +162,7 @@ async def request_id_middleware(request: Request, call_next):
     return response
 
 # Routers
-from app.routers import auth, properties, meters, readings, ocr, dashboard, admin, uploads, oil_deliveries  # noqa: E402
+from app.routers import auth, properties, meters, readings, ocr, dashboard, admin, uploads, oil_deliveries, profiles  # noqa: E402
 
 app.include_router(auth.router, prefix="/api")
 app.include_router(properties.router, prefix="/api")
@@ -173,6 +173,7 @@ app.include_router(dashboard.router, prefix="/api")
 app.include_router(admin.router, prefix="/api")
 app.include_router(uploads.router, prefix="/api")
 app.include_router(oil_deliveries.router, prefix="/api")
+app.include_router(profiles.router, prefix="/api")
 
 # Ensure upload directory exists
 uploads_dir = Path(settings.upload_path)

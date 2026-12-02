@@ -34,6 +34,7 @@ from app.services.llm_client import (
 from app.models import UploadFile as UploadRecord, User, Meter, Reading
 from app.permissions import accessible_property_ids, is_global_admin, require_property_access
 from app.upload_registry import get_upload, may_use_upload, register_upload
+from app.services import profile_reading
 # Re-exported pipeline internals: tests and app.main import these names from
 # app.routers.ocr, and monkeypatching them on this module must keep working.
 from app.services.ocr_pipeline import (  # noqa: F401
@@ -165,6 +166,17 @@ def _meter_to_dict(meter) -> dict:
     }
 
 
+def _profile_of(db: Session, meter_id) -> SimpleNamespace | None:
+    """Reading profile of a meter (feature 019) as a plain object, usable after the session closes."""
+    from app.models import MeterReadingProfile
+
+    row = db.get(MeterReadingProfile, meter_id)
+    if row is None:
+        return None
+    return SimpleNamespace(recognition=row.recognition, instruction=row.instruction,
+                           digits=row.digits, decimals=row.decimals, register=row.register)
+
+
 async def _try_ocr_service_serial(filepath: Path) -> str | None:
     """
     Best-effort dedicated serial-crop OCR via the optional OCR service.
@@ -189,9 +201,14 @@ async def _run_ocr_on_file(
     already_cropped: bool = False,
     last_reading: float | None = None,
     meter_type: str | None = None,
+    profile: SimpleNamespace | None = None,
 ) -> dict:
     """
     Run OCR/LLM pipeline on an existing image file.
+
+    profile (feature 019): the meter's reading profile; when given and a model is
+    available, the short profile instruction replaces the generic prompt. If it
+    yields no value, the generic path below runs as before.
 
     engine:
       "auto"  — try LLM first (if OLLAMA_URL is set), fall back to the
@@ -233,6 +250,13 @@ async def _run_ocr_on_file(
             detected2 if detected2 is not None else value,
             serial2 or serial,
         )
+
+    if profile is not None and engine != "ocr" and llm_enabled():
+        result = await asyncio.to_thread(
+            profile_reading.read_with_profile, filepath, profile, last_reading, already_cropped
+        )
+        if result["detected_value"] is not None:
+            return {"raw_texts": [], "detected_serial": None, "detection_method": "llm", **result}
 
     if engine == "llm":
         if not llm_enabled():
@@ -434,7 +458,11 @@ async def scan_meter(
     stored = [filename]  # F-028: everything written for this scan is removed again on failure
     serial_image_path: str | None = None
     try:
-        result = await _run_ocr_on_file(filepath, engine=engine, already_cropped=already_cropped, last_reading=last_reading_value, meter_type=meter_type_str)
+        profile = _profile_of(db, meter.id) if meter is not None else None
+        result = await _run_ocr_on_file(
+            filepath, engine=engine, already_cropped=already_cropped,
+            last_reading=last_reading_value, meter_type=meter_type_str, profile=profile,
+        )
 
         # Serial crop is stored in both cases; dedicated serial OCR only when the
         # pipeline did not already find a serial (LLM may have).
@@ -501,6 +529,32 @@ async def hint_rescan_for_meter(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
 
     meter_type = meter.meter_type.value
+    profile = _profile_of(db, meter.id)
+
+    # Feature 019: with a profile, the profile's display format decides
+    if profile is not None:
+        formatted, review = profile_reading.format_with_profile(current_value, profile)
+        if formatted is not None and not review:
+            return {"detected_value": formatted, "detection_method": None, "hint_applied": False}
+        if engine == "ocr" or not llm_enabled():
+            return {"detected_value": current_value, "detection_method": None, "hint_applied": False}
+        last_obj = db.query(Reading).filter(Reading.meter_id == meter.id).order_by(Reading.read_at.desc()).first()
+        try:
+            result = await asyncio.to_thread(
+                profile_reading.read_with_profile, filepath, profile,
+                float(last_obj.value) if last_obj else None, False,
+            )
+        except LLMError as exc:
+            raise _llm_http_error(exc) from None
+        detected = result["detected_value"]
+        return {
+            "detected_value": detected if detected is not None else current_value,
+            "detection_method": "llm" if detected is not None else None,
+            "hint_applied": detected is not None,
+            "needs_review": result["needs_review"],
+            "register": result["register"],
+            "profile_used": True,
+        }
 
     # Step 1: format already correct → return without any LLM call
     if _matches_format(current_value, meter_type):
@@ -615,6 +669,20 @@ async def bulk_scan_meters(
     all_meters_dicts = [_meter_to_dict(m) for m in meters]
     accessible_meter_ids = [m.id for m in meters]
 
+    # Feature 019: reading profiles of the accessible meters. Identification offers
+    # one candidate per distinct appearance; look-alikes (same recognition text in a
+    # property, e.g. identical oil tanks) form one candidate the user resolves.
+    profiles = {m.id: p for m in meters if (p := _profile_of(db, m.id)) is not None}
+    profiled = [SimpleNamespace(id=m.id, property_id=m.property_id, profile=profiles[m.id]) for m in meters if m.id in profiles]
+    twins = profile_reading.lookalikes(profiled)
+    groups: dict[str, list] = {}
+    for pm in profiled:
+        key = " ".join(pm.profile.recognition.lower().split()) if pm.id in twins else str(pm.id)
+        groups.setdefault(f"{pm.property_id}:{key}" if pm.id in twins else key, []).append(pm.id)
+    group_keys = {f"m{i + 1}": ids for i, ids in enumerate(groups.values())}
+    identify_candidates = [(k, profiles[ids[0]].recognition) for k, ids in group_keys.items()]
+    meters_by_id = {m.id: m for m in meters}
+
     # ── F-013: release the request session before the long streamed run ──────
     # Every step in the generator that needs the database opens its own short
     # session; nothing is held while the LLM/OCR service is awaited.
@@ -646,6 +714,10 @@ async def bulk_scan_meters(
                 "error": None,
                 "image_hash": None,
                 "duplicate_reading": None,
+                "register": None,
+                "needs_review": False,
+                "profile_used": False,
+                "identified_by": None,
             }
             if llm_abort is not None and engine != "ocr":
                 item["error"] = llm_abort
@@ -765,6 +837,39 @@ async def bulk_scan_meters(
                             )
                             break
 
+                if matched is not None:
+                    item["identified_by"] = "serial"
+                # Feature 019: no serial match -> identify the meter by its profile description
+                if matched is None and identify_candidates and engine != "ocr" and llm_enabled():
+                    key, conf = await asyncio.to_thread(profile_reading.identify_meter, filepath, identify_candidates)
+                    logger.info("profile identification: file=%s group=%s confidence=%s", original_filename, key, conf)
+                    if key is not None:
+                        ids = group_keys[key]
+                        item["identified_by"] = "profile"
+                        if len(ids) == 1:
+                            matched = meters_by_id[ids[0]]
+                            item["matched_meter"] = _meter_to_dict(matched)
+                            item["match_confidence"] = "exact" if conf == "high" else "partial"
+                        else:
+                            item["candidate_meters"] = [_meter_to_dict(meters_by_id[i]) for i in ids]
+                            item["match_confidence"] = "partial"
+                        profile_for_read = profiles[ids[0]]
+                    else:
+                        profile_for_read = None
+                else:
+                    profile_for_read = profiles.get(matched.id) if matched is not None else None
+                # Feature 019: read with the meter's (or the look-alike group's) profile
+                if profile_for_read is not None and engine != "ocr" and llm_enabled():
+                    last_value = None
+                    if matched is not None:
+                        with _short_session(bind) as s:
+                            last = s.query(Reading).filter(Reading.meter_id == matched.id).order_by(Reading.read_at.desc()).first()
+                            last_value = float(last.value) if last is not None else None
+                    pres = await asyncio.to_thread(profile_reading.read_with_profile, filepath, profile_for_read, last_value, False)
+                    if pres["detected_value"] is not None:
+                        item.update(pres)
+                        item["detection_method"] = "llm"
+
                 # Second-pass LLM with context hint:
                 # Triggered when the first pass found no value OR the digit pattern
                 # doesn't match the meter type (e.g. decimal comma missed).
@@ -779,6 +884,7 @@ async def bulk_scan_meters(
                 )
                 if (
                     (item["detected_value"] is None or not _fmt_ok)
+                    and not item["profile_used"]
                     and matched is not None
                     and engine != "ocr"
                     and llm_enabled()
