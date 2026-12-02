@@ -31,14 +31,14 @@ description: "Task list for feature 019 - reading profiles"
 
 ## Phase 5: US3 - Profiles: CRUD and proposal (P2)
 
-- [ ] T011 [US3] API tests in `backend/tests/test_profiles_api.py`: GET/PUT/DELETE rights (admin/manager write, user read, stranger 403/404, 401), validation 422 (too long, bad register, digits range), propose (stub) returns a proposal without saving, 409 without photo, 503 without model, rate limit
-- [ ] T012 [US3] `backend/app/routers/profiles.py` + `propose_profile(filepath)` in the service; register router in `backend/app/main.py`; make T011 pass
+- [X] T011 [US3] API tests in `backend/tests/test_profiles_api.py`: GET/PUT/DELETE rights (admin/manager write, user read, stranger 403/404, 401), validation 422 (too long, bad register, digits range), propose (stub) returns a proposal without saving, 409 without photo, 503 without model, rate limit
+- [X] T012 [US3] `backend/app/routers/profiles.py` + `propose_profile(filepath)` in the service; register router in `backend/app/main.py`; make T011 pass
 - [ ] T013 [US3] Frontend `frontend/src/components/ReadingProfile.vue` (view; manager edit form; "Vorschlag aus Foto") + test; wire into `frontend/src/views/MeterDetail.vue`; i18n
 
 ## Phase 6: US4 - Improve from a correction (P3)
 
-- [ ] T014 [US4] Tests: improve returns proposal + measurement over at most 10 recent photos; `offer` false when the proposal reads fewer photos than the current profile or misses the corrected photo; rights; 503 without model
-- [ ] T015 [US4] `propose_improvement` + `measure_profiles` in the service, `POST .../profile/improve` in `backend/app/routers/profiles.py`; make T014 pass
+- [X] T014 [US4] Tests: improve returns proposal + measurement over at most 10 recent photos; `offer` false when the proposal reads fewer photos than the current profile or misses the corrected photo; rights; 503 without model
+- [X] T015 [US4] `propose_improvement` + `measure_profiles` in the service, `POST .../profile/improve` in `backend/app/routers/profiles.py`; make T014 pass
 - [ ] T016 [US4] Frontend `frontend/src/components/ProfileImprove.vue` (correct value -> proposal + per-photo measurement -> save) + test; button per reading with photo for managers in `MeterDetail.vue`
 
 ## Phase 7: Polish
