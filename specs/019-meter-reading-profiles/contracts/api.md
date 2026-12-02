@@ -1,6 +1,6 @@
 # API Contract (additive)
 
-`GET /api/properties/{pid}/meters/{mid}/profile` (read) → profile or 404.
+`GET /api/properties/{pid}/meters/{mid}/profile` (read) → profile or `null` (200; no profile is not an error).
 `PUT  .../profile` (write) body {recognition, instruction, digits?, decimals?, register?} → profile.
 `DELETE .../profile` (write) → 204.
 `POST .../profile/propose` (write, rate-limited) body {reading_id?} (default latest reading with photo) → proposal (not saved). 409 if the meter has no photo; 503 if no model.

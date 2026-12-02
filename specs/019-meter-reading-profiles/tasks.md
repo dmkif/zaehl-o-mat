@@ -44,9 +44,9 @@ description: "Task list for feature 019 - reading profiles"
 ## Phase 7: Polish
 
 - [X] T017 [P] Bulk UI shows `identified_by` / look-alike choice in `frontend/src/components/BulkImport.vue` (minimal: label "per Profil erkannt")
-- [ ] T018 [P] Full suites, build, bandit, browser E2E
-- [ ] T019 [P] README section "Ableseprofile"
-- [ ] T020 `scripts/profile_eval.py` (offline measurement: example set + DB export, generic vs. profile per meter) and record the result in `specs/019-meter-reading-profiles/research.md`; initial profile texts for the existing meters in `specs/019-meter-reading-profiles/initial-profiles.json`
+- [X] T018 [P] Full suites, build, bandit, browser E2E
+- [X] T019 [P] README section "Ableseprofile"
+- [ ] T020 `scripts/profile_eval.py` (offline measurement: example set + DB export, generic vs. profile per meter) and record the result in `specs/019-meter-reading-profiles/research.md`; initial profile texts for the existing meters kept locally in `Beispielzähler/initial-profiles.json` (gitignored: contains serial numbers)
 - [ ] T021 PR text (migration 0011, additive API, measurement)
 
 ## Task summary

@@ -62,7 +62,7 @@ For a meter without a profile, a manager can ask the app to propose one from a s
 
 **Why this priority**: Without a simple way to create profiles, US1/US2 help only meters someone writes profiles for by hand.
 
-**Independent Test**: For the main water meter in Casa Mulzer, "Profil vorschlagen" produces a description and instruction mentioning drums and red pointer dials; after saving, a scan uses it.
+**Independent Test**: For a main water meter with drums and pointer dials, "Profil vorschlagen" produces a description and instruction mentioning drums and red pointer dials; after saving, a scan uses it.
 
 **Acceptance Scenarios**:
 

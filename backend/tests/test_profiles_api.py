@@ -42,13 +42,14 @@ class TestCrud:
     def test_put_get_delete(self, client, db, setup):
         prop, m, admin, _ = setup
         h = auth_headers(admin)
-        assert client.get(url(prop, m), headers=h).status_code == 404
+        r0 = client.get(url(prop, m), headers=h)
+        assert r0.status_code == 200 and r0.json() is None
         r = client.put(url(prop, m), json=VALID, headers=h)
         assert r.status_code == 200 and r.json()["digits"] == 8
         assert client.get(url(prop, m), headers=h).json()["recognition"] == VALID["recognition"]
         assert client.put(url(prop, m), json={**VALID, "decimals": 4}, headers=h).json()["decimals"] == 4
         assert client.delete(url(prop, m), headers=h).status_code == 204
-        assert client.get(url(prop, m), headers=h).status_code == 404
+        assert client.get(url(prop, m), headers=h).json() is None
 
     def test_rights(self, client, db, setup):
         prop, m, admin, _ = setup

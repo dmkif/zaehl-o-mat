@@ -39,7 +39,7 @@ describe('ReadingProfile (spec 019)', () => {
     apiFetch.mockImplementation(async (url: string, init?: RequestInit) => {
       if (String(url).endsWith('/propose')) return { ok: true, json: async () => ({ ...profile, instruction: 'Proposed.' }) }
       if (init?.method === 'PUT') return { ok: true, json: async () => JSON.parse(init.body as string) }
-      return { ok: false, status: 404, json: async () => ({}) }
+      return { ok: true, json: async () => null }
     })
     const el = await mount(ReadingProfile, { propertyId: 'p', meterId: 'm', canWrite: true })
     expect(el.textContent).toContain('Kein Ableseprofil')

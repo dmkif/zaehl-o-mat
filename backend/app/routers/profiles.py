@@ -3,6 +3,7 @@ import asyncio
 import uuid
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
@@ -46,14 +47,12 @@ def _as_profile(row) -> SimpleNamespace:
                            digits=row.digits, decimals=row.decimals, register=row.register)
 
 
-@router.get("", response_model=ProfileOut)
+@router.get("", response_model=Optional[ProfileOut])
 def get_profile(property_id: uuid.UUID, meter_id: uuid.UUID,
                 db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """The meter's profile, or null when it has none (not an error)."""
     get_meter_with_access(db, property_id, meter_id, current_user, level="read")
-    row = db.get(MeterReadingProfile, meter_id)
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No profile")
-    return row
+    return db.get(MeterReadingProfile, meter_id)
 
 
 @router.put("", response_model=ProfileOut)
