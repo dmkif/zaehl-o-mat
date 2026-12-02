@@ -102,11 +102,11 @@ class TestBulkWithProfiles:
     def test_serial_match_reads_with_profile_without_identification(self, client, db, home):
         prop, user = home
         m = make_meter(db, prop.id, meter_type=MeterType.electricity, unit=MeterUnit.kwh, name="Strom")
-        m.serial_number = "1HLY0200026991"
+        m.serial_number = "TESTSERIAL0001"
         db.commit()
         add_profile(db, m, digits=7, decimals=1)
         fake = FakeModel(reading="0344570", register=None)
-        with patch("app.routers.ocr._llm_fallback", return_value=("034457.0", "1HLY0200026991")), \
+        with patch("app.routers.ocr._llm_fallback", return_value=("034457.0", "TESTSERIAL0001")), \
              patch("app.services.profile_reading.llm_client.complete", fake):
             item = bulk(client, user)[0]
         assert item["identified_by"] == "serial" and item["profile_used"] is True
