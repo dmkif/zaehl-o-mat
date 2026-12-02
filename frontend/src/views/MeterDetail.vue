@@ -22,6 +22,12 @@
         <MonthlyConsumption :meter-id="meterId" />
       </div>
 
+      <!-- Reading profile (feature 019) -->
+      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 mb-6">
+        <h2 class="font-semibold mb-3">{{ $t('profile.title') }}</h2>
+        <ReadingProfile :property-id="propertyId" :meter-id="meterId" :can-write="canWrite" @changed="(p) => (hasProfile = !!p)" ref="profileRef" />
+      </div>
+
       <!-- Add reading + OCR -->
       <div v-if="canWrite" class="bg-white dark:bg-gray-800 rounded-2xl shadow p-4 mb-6">
         <h2 class="font-semibold mb-3">{{ $t('meter.add_reading') }}</h2>
@@ -68,6 +74,13 @@
                     </svg>
                   </button>
                   <button
+                    v-if="canWrite && r.image_path"
+                    class="text-gray-400 hover:text-brand-600 transition-colors text-xs"
+                    :title="$t('profile.improve')"
+                    :data-testid="`improve-${r.id}`"
+                    @click="improveTarget = r"
+                  >✦</button>
+                  <button
                     v-if="canWrite"
                     class="text-gray-400 hover:text-yellow-500 transition-colors"
                     :title="$t('reading.edit')"
@@ -98,6 +111,17 @@
         </table>
       </div>
     </template>
+  </div>
+
+  <!-- Improve the reading profile from a corrected photo (feature 019) -->
+  <ProfileImprove v-if="improveTarget && hasProfile" :property-id="propertyId" :meter-id="meterId"
+    :reading-id="improveTarget.id" :value="String(improveTarget.value)"
+    @close="improveTarget = null" @applied="improveTarget = null; profileRef?.load()" />
+  <div v-else-if="improveTarget" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50" @click.self="improveTarget = null">
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-6 max-w-sm mx-4 text-sm">
+      {{ $t('profile.no_profile_first') }}
+      <div class="text-right mt-3"><button class="px-3 py-1.5 rounded-lg border dark:border-gray-600" @click="improveTarget = null">{{ $t('common.close') }}</button></div>
+    </div>
   </div>
 
   <!-- Delivery question after saving an oil reading (feature 018) -->
@@ -188,13 +212,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { apiFetch } from '@/utils/api'
 import OcrCapture from '@/components/OcrCapture.vue'
 import DeliveryQuestion from '@/components/DeliveryQuestion.vue'
+import ReadingProfile from '@/components/ReadingProfile.vue'
+import ProfileImprove from '@/components/ProfileImprove.vue'
 import type { DeliveryQuestion as DeliveryQuestionData } from '@/utils/deliveryQuestion'
 import MonthlyConsumption from '@/components/MonthlyConsumption.vue'
 import { usePropertyPerms } from '@/utils/usePropertyPerms'
@@ -295,6 +321,12 @@ async function saveEdit() {
 
 // Feature 018: a saved oil reading may close a probable delivery interval -> ask at once
 const deliveryQuestion = ref<DeliveryQuestionData | null>(null)
+
+// Feature 019: reading profile section and improvement dialog
+const profileRef = ref<InstanceType<typeof ReadingProfile> | null>(null)
+const hasProfile = ref(false)
+const improveTarget = ref<any>(null)
+watch(() => profileRef.value?.profile, (p) => { hasProfile.value = !!p })
 
 async function onReadingSaved(saved?: any) {
   await fetchReadings()

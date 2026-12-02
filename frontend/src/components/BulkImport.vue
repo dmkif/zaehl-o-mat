@@ -177,6 +177,12 @@
                 >
                   {{ item.match_confidence === 'exact' ? $t('bulk.exact') : item.match_confidence === 'partial' ? $t('bulk.partial') : $t('bulk.unmatched') }}
                 </span>
+                <span v-if="item.identified_by === 'profile'" class="text-xs font-medium px-1.5 py-0.5 rounded-full bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300" data-testid="identified-by-profile">
+                  {{ $t('bulk.by_profile') }}
+                </span>
+                <span v-if="item.needs_review" class="text-xs font-medium px-1.5 py-0.5 rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300">
+                  {{ $t('bulk.needs_review') }}
+                </span>
                 <span
                   v-if="item.detection_method"
                   class="text-xs font-medium px-1.5 py-0.5 rounded-full"
@@ -419,6 +425,11 @@ interface ScanResult {
   error: string | null
   image_hash: string | null
   duplicate_reading: DuplicateReading | null
+  // feature 019
+  identified_by?: 'serial' | 'profile' | null
+  needs_review?: boolean
+  register?: string | null
+  profile_used?: boolean
 }
 
 interface ReviewItem extends ScanResult {
