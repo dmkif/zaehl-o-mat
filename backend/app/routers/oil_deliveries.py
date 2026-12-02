@@ -12,10 +12,10 @@ from app.database import get_db
 from app.models import Meter, MeterType, OilDelivery, OilDeliveryDismissal, Property, User
 from app.permissions import AccessLevel, has_property_access
 from app.schemas.oil_deliveries import (
-    DismissRequest, OilDeliveryCreate, OilDeliveryResponse, OilDeliveryUpdate,
+    DeliveryPlausibility, DismissRequest, OilDeliveryCreate, OilDeliveryResponse, OilDeliveryUpdate,
     ProbableDeliveryResponse, derive_prices,
 )
-from app.services.oil_loader import load_oil_results
+from app.services.oil_loader import load_delivery_plausibility, load_oil_results
 
 logger = logging.getLogger(__name__)
 
@@ -84,12 +84,21 @@ def list_deliveries(
     current_user: User = Depends(get_current_user),
 ):
     _authorize(db, property_id, current_user, "read")
-    return (
+    rows = (
         db.query(OilDelivery)
         .filter(OilDelivery.property_id == property_id)
         .order_by(OilDelivery.delivered_at.desc(), OilDelivery.id.desc())
         .all()
     )
+    checks = load_delivery_plausibility(db, [property_id], datetime.now(timezone.utc))
+    out = []
+    for d in rows:
+        item = OilDeliveryResponse.model_validate(d)
+        check = checks.get(d.id)
+        if check is not None:
+            item.plausibility = DeliveryPlausibility(**{k: v for k, v in check.items() if k != "property_id"})
+        out.append(item)
+    return out
 
 
 @router.get("/probable", response_model=List[ProbableDeliveryResponse])
@@ -196,6 +205,10 @@ def update_delivery(
     _authorize(db, property_id, current_user, "write")
     delivery = _get_delivery(db, property_id, delivery_id)
     changes = body.model_dump(exclude_unset=True)
+    if changes.get("amount_confirmed", "unset") is None:
+        changes.pop("amount_confirmed")
+    if "liters" in changes and "amount_confirmed" not in changes and changes["liters"] != delivery.liters:
+        changes["amount_confirmed"] = False  # a new amount has to prove itself again (feature 018)
     for field, value in changes.items():
         setattr(delivery, field, value)
 

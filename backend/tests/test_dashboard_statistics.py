@@ -209,7 +209,7 @@ class TestMonthlyEndpoint:
         assert all_user["scope"] == {"kind": "all", "id": None}
         v_user = all_user["series"][0]["months"][-1]["value"]
         v_admin = all_admin["series"][0]["months"][-1]["value"]
-        assert v_admin == pytest.approx(2 * v_user, rel=1e-6)
+        assert v_admin == pytest.approx(2 * v_user, abs=2e-6)  # both values are rounded to 6 decimals
 
     def test_replaced_meters_are_not_part_of_property_scope(self, client, db):
         prop, m = self._meter_with_year_of_readings(db)

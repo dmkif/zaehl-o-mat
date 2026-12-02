@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, Field, field_validator, model_validator
 
 from app.schemas.common import str_with_limit
 
@@ -76,7 +76,11 @@ class OilDeliveryCreate(_DeliveryFields):
 
 
 class OilDeliveryUpdate(_DeliveryFields):
-    """Partial update: only fields that are sent change (explicit null clears a price/text)."""
+    """Partial update: only fields that are sent change (explicit null clears a price/text).
+
+    amount_confirmed (feature 018): the operator accepts an amount that does not fit the
+    readings; a change of liters resets it unless it is sent in the same request."""
+    amount_confirmed: Optional[StrictBool] = None
     delivered_at: Optional[datetime] = None
     liters: Optional[Decimal] = _liters(None)
     total_price: Optional[Decimal] = _total()
@@ -92,6 +96,14 @@ class OilDeliveryUpdate(_DeliveryFields):
         return self
 
 
+class DeliveryPlausibility(BaseModel):
+    """Feature 018: how a recorded amount fits the tank readings around it."""
+    state: str  # fits | marked | accepted | unknown
+    expected_liters: Optional[int]
+    difference: Optional[int]
+    direction: Optional[str]  # too_little | too_much
+
+
 class OilDeliveryResponse(BaseModel):
     id: int
     delivered_at: datetime
@@ -100,6 +112,8 @@ class OilDeliveryResponse(BaseModel):
     price_per_liter: Optional[Decimal]
     supplier: Optional[str]
     note: Optional[str]
+    amount_confirmed: bool = False
+    plausibility: Optional[DeliveryPlausibility] = None
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)

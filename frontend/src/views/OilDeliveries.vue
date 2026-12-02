@@ -34,6 +34,16 @@
           </div>
           <div v-if="d.supplier" class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ d.supplier }}</div>
           <div v-if="d.note" class="text-sm text-gray-500 dark:text-gray-400 mt-1 whitespace-pre-line break-words">{{ d.note }}</div>
+          <!-- Feature 018: amount vs. readings -->
+          <div v-if="d.plausibility?.state === 'marked'" class="mt-2 text-sm text-yellow-800 dark:text-yellow-200" :data-testid="`plaus-${d.id}`">
+            ⚠ {{ $t(d.plausibility.direction === 'too_much' ? 'oil.plaus_too_much' : 'oil.plaus_too_little',
+                    { expected: d.plausibility.expected_liters, diff: Math.abs(d.plausibility.difference) }) }}
+            <div v-if="canWrite" class="flex gap-2 mt-1">
+              <button class="px-2 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs" @click="openEdit(d, d.plausibility.expected_liters)">{{ $t('oil.plaus_correct') }}</button>
+              <button class="px-2 py-1 rounded-lg border dark:border-gray-600 text-xs" @click="acceptAmount(d)">{{ $t('oil.plaus_accept') }}</button>
+            </div>
+          </div>
+          <div v-else-if="d.plausibility?.state === 'accepted'" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $t('oil.plaus_accepted') }}</div>
         </div>
         <div class="flex gap-1 shrink-0">
           <button
@@ -199,11 +209,11 @@ function openCreate(prefill?: Partial<DeliveryForm>) {
   showForm.value = true
 }
 
-function openEdit(d: any) {
+function openEdit(d: any, suggestedLiters?: number) {
   editId.value = d.id
   form.value = {
     delivered_at: toLocalInput(d.delivered_at),
-    liters: formatInputNumber(d.liters),
+    liters: suggestedLiters != null ? String(suggestedLiters) : formatInputNumber(d.liters),
     total_price: formatInputNumber(d.total_price),
     price_per_liter: formatInputNumber(d.price_per_liter),
     supplier: d.supplier ?? '',
@@ -211,6 +221,22 @@ function openEdit(d: any) {
   }
   formError.value = ''
   showForm.value = true
+}
+
+// Feature 018: the operator accepts an amount that does not fit the readings
+async function acceptAmount(d: any) {
+  pageError.value = ''
+  try {
+    const res = await apiFetch(`${base}/${d.id}`, {
+      method: 'PATCH',
+      headers: headers(true),
+      body: JSON.stringify({ amount_confirmed: true }),
+    })
+    if (res.ok) await fetchDeliveries()
+    else pageError.value = await errorFrom(res, 'oil.save_error')
+  } catch (e) {
+    pageError.value = e instanceof Error ? e.message : t('oil.save_error')
+  }
 }
 
 async function save() {

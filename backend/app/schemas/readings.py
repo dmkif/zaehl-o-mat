@@ -31,6 +31,21 @@ class ReadingCreate(BaseModel):
         return v
 
 
+class DeliveryQuestion(BaseModel):
+    """Feature 018: the saved oil reading closes or opens a probable delivery interval."""
+    meter_id: uuid.UUID
+    property_id: uuid.UUID
+    from_reading_id: int
+    to_reading_id: int
+    from_at: datetime
+    to_at: datetime
+    rise: int
+    estimated_consumption: Optional[int]
+    rate_basis: Optional[str]
+    suggested_liters: int
+    can_record: bool
+
+
 class ReadingResponse(BaseModel):
     id: int
     meter_id: uuid.UUID
@@ -41,6 +56,8 @@ class ReadingResponse(BaseModel):
     serial_image_path: Optional[str]
     image_hash: Optional[str]
     note: Optional[str]
+    # only on create/update of oil readings (feature 018)
+    delivery_question: Optional[DeliveryQuestion] = None
 
     model_config = {"from_attributes": True}
 
